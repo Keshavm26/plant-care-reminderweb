@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}Fertilizer Reminders – PlantCare{% endblock %}
+
+{% block content %}
+<div class="fertilizer-page-wrapper">
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="mb-1">Fertilizer & Nutrient Reminder Center</h2>
+      <p class="text-muted small mb-0">Track periodic feeding routines, organic fertilizers, and balanced plant nutrition.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('calendar.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2">
+        <i class="bi bi-calendar3 me-1"></i> Care Calendar
+      </a>
+    </div>
+  </div>
+
+  <!-- OVERDUE SECTION -->
+  {% if overdue %}
+  <div class="botanical-card border-danger border-start border-4 mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h4 class="fw-bold text-danger mb-0">
+        <i class="bi bi-exclamation-octagon-fill me-2"></i>Overdue Fertilizer ({{ overdue|length }})
+      </h4>
+      <span class="badge bg-danger text-white">Needs Nutrients</span>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+      {% for sched in overdue %}
+      <div class="col">
+        <div class="card border rounded-3 p-3 bg-light-subtle h-100">
+          <div class="d-flex gap-3">
+            <img src="{% if sched.plant.photo_path.startswith('uploads/') %}{{ url_for('static', filename=sched.plant.photo_path) }}{% else %}{{ url_for('static', filename='images/' + sched.plant.photo_path) }}{% endif %}" alt="{{ sched.plant.name }}" class="rounded-3" style="width: 70px; height: 70px; object-fit: cover;">
+            <div class="flex-grow-1">
+              <h6 class="fw-bold text-dark mb-1">{{ sched.plant.name }}</h6>
+              <span class="badge bg-danger-subtle text-danger small mb-2">{{ sched.status_label }}</span>
+              <div class="small text-muted" style="font-size: 0.78rem;">
+                <div>Type: {{ sched.fertilizer_type }}</div>
+                <div>Frequency: Every {{ sched.frequency_days }} days</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-3 pt-2 border-top">
+            <form method="POST" action="{{ url_for('fertilizer.mark_fertilized', plant_id=sched.plant.id) }}" class="flex-grow-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-success btn-sm w-100" style="background-color: #174C35;">
+                <i class="bi bi-capsule me-1"></i> Mark Feed Done
+              </button>
+            </form>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#snoozeFertModal{{ sched.id }}" title="Snooze">
+              <i class="bi bi-alarm"></i>
+            </button>
+            <button type="button" class="btn btn-light border btn-sm" data-bs-toggle="modal" data-bs-target="#editFertModal{{ sched.id }}" title="Edit Schedule">
+              <i class="bi bi-gear"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- DUE TODAY SECTION -->
+  <div class="botanical-card mb-4 border-start border-4 border-warning">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h4 class="fw-bold text-dark mb-0">
+        <i class="bi bi-sun-fill text-warning me-2"></i>Due Today ({{ due_today|length }})
+      </h4>
+      <span class="badge bg-warning-subtle text-warning-emphasis">Scheduled Today</span>
+    </div>
+
+    {% if due_today %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+      {% for sched in due_today %}
+      <div class="col">
+        <div class="card border rounded-3 p-3 bg-light-subtle h-100">
+          <div class="d-flex gap-3">
+            <img src="{% if sched.plant.photo_path.startswith('uploads/') %}{{ url_for('static', filename=sched.plant.photo_path) }}{% else %}{{ url_for('static', filename='images/' + sched.plant.photo_path) }}{% endif %}" alt="{{ sched.plant.name }}" class="rounded-3" style="width: 70px; height: 70px; object-fit: cover;">
+            <div class="flex-grow-1">
+              <h6 class="fw-bold text-dark mb-1">{{ sched.plant.name }}</h6>
+              <span class="badge bg-warning text-dark small mb-2">Due Today</span>
+              <div class="small text-muted" style="font-size: 0.78rem;">
+                <div>Feed: {{ sched.fertilizer_type }}</div>
+                <div>Cadence: Every {{ sched.frequency_days }} days</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-3 pt-2 border-top">
+            <form method="POST" action="{{ url_for('fertilizer.mark_fertilized', plant_id=sched.plant.id) }}" class="flex-grow-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-success btn-sm w-100" style="background-color: #174C35;">
+                <i class="bi bi-capsule me-1"></i> Mark Feed Done
+              </button>
+            </form>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#snoozeFertModal{{ sched.id }}" title="Snooze">
+              <i class="bi bi-alarm"></i>
+            </button>
+            <button type="button" class="btn btn-light border btn-sm" data-bs-toggle="modal" data-bs-target="#editFertModal{{ sched.id }}" title="Edit Schedule">
+              <i class="bi bi-gear"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted small my-2">No fertilizer tasks due today.</p>
+    {% endif %}
+  </div>
+
+  <!-- UPCOMING SECTION -->
+  <div class="botanical-card mb-4 border-start border-4 border-success">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h4 class="fw-bold text-dark mb-0">
+        <i class="bi bi-calendar-check text-success me-2"></i>Upcoming Feedings ({{ upcoming|length }})
+      </h4>
+      <span class="badge bg-success-subtle text-success">Scheduled Dates</span>
+    </div>
+
+    {% if upcoming %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+      {% for sched in upcoming %}
+      <div class="col">
+        <div class="card border rounded-3 p-3 bg-light-subtle h-100">
+          <div class="d-flex gap-3">
+            <img src="{% if sched.plant.photo_path.startswith('uploads/') %}{{ url_for('static', filename=sched.plant.photo_path) }}{% else %}{{ url_for('static', filename='images/' + sched.plant.photo_path) }}{% endif %}" alt="{{ sched.plant.name }}" class="rounded-3" style="width: 60px; height: 60px; object-fit: cover;">
+            <div class="flex-grow-1">
+              <h6 class="fw-bold text-dark mb-1">{{ sched.plant.name }}</h6>
+              <div class="fw-semibold text-success small">
+                {{ (sched.snooze_until or sched.next_fertilized_date).strftime('%A, %b %d') }}
+              </div>
+              <span class="badge bg-light text-secondary border small">{{ sched.status_label }}</span>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-3 pt-2 border-top">
+            <form method="POST" action="{{ url_for('fertilizer.mark_fertilized', plant_id=sched.plant.id) }}" class="flex-grow-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline-success btn-sm w-100">
+                Feed Early
+              </button>
+            </form>
+            <button type="button" class="btn btn-light border btn-sm" data-bs-toggle="modal" data-bs-target="#editFertModal{{ sched.id }}" title="Change Frequency">
+              <i class="bi bi-gear"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted small my-2">No upcoming fertilizer schedules registered.</p>
+    {% endif %}
+  </div>
+
+  <!-- COMPLETED SECTION -->
+  <div class="botanical-card">
+    <h4 class="fw-bold text-dark mb-3"><i class="bi bi-clock-history me-2 text-success"></i>Recently Completed Fertilizer Feedings</h4>
+    {% if completed %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th>Plant</th>
+            <th>Type</th>
+            <th>Completion Date</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for act in completed %}
+          <tr>
+            <td class="fw-semibold">{{ act.plant.name }}</td>
+            <td><span class="badge bg-success-subtle text-success">🌿 Fertilized</span></td>
+            <td>{{ act.completion_date.strftime('%b %d, %Y - %H:%M') }}</td>
+            <td class="text-muted">{{ act.notes }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted small my-2">No completed fertilizer activities recorded yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Modals -->
+  {% for sched in (overdue + due_today + upcoming) %}
+  <!-- Snooze Modal -->
+  <div class="modal fade" id="snoozeFertModal{{ sched.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content rounded-4 border-0">
+        <form method="POST" action="{{ url_for('fertilizer.snooze', schedule_id=sched.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="modal-header border-0 pb-0">
+            <h6 class="modal-title fw-bold">Snooze Feeding</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body py-3">
+            <label class="form-label small text-muted">Snooze fertilizer for {{ sched.plant.name }} by:</label>
+            <select name="days" class="form-select">
+              <option value="2">2 Days</option>
+              <option value="3">3 Days</option>
+              <option value="7">1 Week</option>
+            </select>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="submit" class="btn btn-success btn-sm w-100" style="background-color: #174C35;">Confirm Snooze</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal fade" id="editFertModal{{ sched.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <form method="POST" action="{{ url_for('fertilizer.edit_schedule', schedule_id=sched.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="modal-header border-0 pb-0">
+            <h6 class="modal-title fw-bold">Adjust Fertilizer Routine</h6>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body py-3">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Fertilizer Type / Brand</label>
+              <input type="text" name="fertilizer_type" class="form-control" value="{{ sched.fertilizer_type }}">
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Frequency (Days)</label>
+              <input type="number" name="frequency_days" class="form-control" value="{{ sched.frequency_days }}" min="1" max="180" required>
+            </div>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-success btn-sm" style="background-color: #174C35;">Save Schedule</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Watering Decision – PlantCare{% endblock %}
+
+{% block content %}
+<div class="smart-watering-wrapper">
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="mb-1">Smart Watering Decision Engine</h2>
+      <p class="text-muted small mb-0">Evaluate soil conditions manually to make informed, scientifically sound watering choices.</p>
+    </div>
+    <a href="{{ url_for('watering.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2">
+      <i class="bi bi-droplet me-1"></i> Care Schedules
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <!-- Input Form -->
+    <div class="col-lg-5">
+      <div class="botanical-card">
+        <h5 class="fw-bold text-success mb-3"><i class="bi bi-moisture me-2"></i>Soil Moisture Assessment</h5>
+
+        <form method="POST" action="{{ url_for('smart_watering.index') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <!-- Step 1: Select Plant -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary">Step 1: Select Plant to Inspect *</label>
+            <select name="plant_id" class="form-select" required>
+              <option value="">-- Choose from your collection --</option>
+              {% for p in plants %}
+              <option value="{{ p.id }}" {% if selected_plant and selected_plant.id == p.id %}selected{% endif %}>
+                {{ p.name }} ({{ p.category }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Step 2: Soil Inspection Options -->
+          <div class="mb-4">
+            <label class="form-label fw-semibold small text-secondary">Step 2: Inspect Soil by Finger Test *</label>
+            
+            <div class="form-check p-3 border rounded-3 mb-2 bg-light-subtle">
+              <input class="form-check-input" type="radio" name="soil_condition" id="soilDry" value="dry" {% if soil_condition == 'dry' %}checked{% endif %} required>
+              <label class="form-check-label ms-2" for="soilDry">
+                <span class="fw-bold text-dark d-block">Dry Soil</span>
+                <span class="small text-muted">Dry to 2 inches depth, light color, feels dusty or loose.</span>
+              </label>
+            </div>
+
+            <div class="form-check p-3 border rounded-3 mb-2 bg-light-subtle">
+              <input class="form-check-input" type="radio" name="soil_condition" id="soilMoist" value="moist" {% if soil_condition == 'moist' %}checked{% endif %}>
+              <label class="form-check-label ms-2" for="soilMoist">
+                <span class="fw-bold text-dark d-block">Slightly Moist Soil</span>
+                <span class="small text-muted">Cool to touch, sticks slightly to fingertips, spongy buffer.</span>
+              </label>
+            </div>
+
+            <div class="form-check p-3 border rounded-3 mb-2 bg-light-subtle">
+              <input class="form-check-input" type="radio" name="soil_condition" id="soilWet" value="wet" {% if soil_condition == 'wet' %}checked{% endif %}>
+              <label class="form-check-label ms-2" for="soilWet">
+                <span class="fw-bold text-dark d-block">Wet Soil</span>
+                <span class="small text-muted">Saturated, muddy, dark color, or standing runoff in tray.</span>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-botanical w-100 py-2">
+            <i class="bi bi-cpu me-1"></i> Compute Recommendation
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Output Recommendation Result -->
+    <div class="col-lg-7">
+      {% if recommendation and selected_plant %}
+      <div class="botanical-card border-start border-4 border-{{ action_type }}">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="fw-bold text-dark mb-0">Watering Recommendation</h4>
+          <span class="badge bg-{{ action_type }} text-white px-3 py-2 rounded-pill">
+            {{ recommendation }}
+          </span>
+        </div>
+
+        <!-- Plant Specs Card -->
+        <div class="p-3 bg-light rounded-3 mb-3 border">
+          <div class="row g-2 small">
+            <div class="col-6">
+              <span class="text-muted">Target Plant:</span>
+              <strong class="d-block text-dark">{{ selected_plant.name }}</strong>
+            </div>
+            <div class="col-6">
+              <span class="text-muted">Observed Soil State:</span>
+              <strong class="d-block text-uppercase text-{{ action_type }}">{{ soil_condition }} Soil</strong>
+            </div>
+            <div class="col-6">
+              <span class="text-muted">Configured Cadence:</span>
+              <strong class="d-block text-dark">Every {{ selected_plant.watering_frequency_days }} days</strong>
+            </div>
+            <div class="col-6">
+              <span class="text-muted">Last Watered:</span>
+              <strong class="d-block text-dark">
+                {{ selected_plant.last_watered_date.strftime('%b %d, %Y') if selected_plant.last_watered_date else 'Not recorded' }}
+              </strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Explanation -->
+        <div class="mb-4">
+          <h6 class="fw-bold text-dark mb-2"><i class="bi bi-info-circle text-primary me-2"></i>Botanical Reasoning:</h6>
+          <p class="small text-muted leading-relaxed">{{ explanation }}</p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+          {% if 'Water may be needed' in recommendation %}
+          <form method="POST" action="{{ url_for('plants.quick_water', plant_id=selected_plant.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 py-2">
+              <i class="bi bi-droplet-fill me-1"></i> Water {{ selected_plant.name }} Now
+            </button>
+          </form>
+          {% endif %}
+
+          <form method="POST" action="{{ url_for('smart_watering.save_decision') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="plant_id" value="{{ selected_plant.id }}">
+            <input type="hidden" name="soil_condition" value="{{ soil_condition }}">
+            <input type="hidden" name="recommendation" value="{{ recommendation }}">
+            <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2">
+              <i class="bi bi-bookmark-check me-1"></i> Save Recommendation
+            </button>
+          </form>
+
+          <a href="{{ url_for('smart_watering.index') }}" class="btn btn-light border btn-sm rounded-pill px-3 py-2">
+            <i class="bi bi-arrow-repeat me-1"></i> Check Again
+          </a>
+        </div>
+      </div>
+      {% else %}
+      <div class="botanical-card text-center py-5">
+        <div class="empty-state-icon">💧</div>
+        <h4>Soil Decision Assistant</h4>
+        <p class="text-muted small max-w-md mx-auto">
+          Overwatering is the #1 cause of houseplant demise. Use the manual finger test to inspect root zone moisture, and receive an instant botanical recommendation tailored to your plant's species and schedule.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

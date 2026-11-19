@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Edit {{ plant.name }} – PlantCare{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10 col-xl-8">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <div>
+        <h2 class="mb-1">Edit Plant: {{ plant.name }}</h2>
+        <p class="text-muted small mb-0">Update botanical information, care intervals, and photograph.</p>
+      </div>
+      <a href="{{ url_for('plants.detail', plant_id=plant.id) }}" class="btn btn-outline-secondary btn-sm rounded-pill">
+        <i class="bi bi-arrow-left"></i> Back to Plant
+      </a>
+    </div>
+
+    <div class="botanical-card">
+      <form method="POST" action="{{ url_for('plants.edit', plant_id=plant.id) }}" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+
+        <h5 class="fw-bold text-success border-bottom pb-2 mb-3">1. Plant Identity</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Plant Name *</label>
+            {{ form.name(class="form-control") }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Plant Category *</label>
+            {{ form.category(class="form-select") }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Species / Scientific Name</label>
+            {{ form.species(class="form-control") }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Adoption / Planting Date</label>
+            {{ form.planting_date(class="form-control", type="date") }}
+          </div>
+        </div>
+
+        <h5 class="fw-bold text-success border-bottom pb-2 mb-3">2. Photograph</h5>
+        <div class="row align-items-center g-3 mb-4">
+          <div class="col-md-4 text-center">
+            <img src="{% if plant.photo_path.startswith('uploads/') %}{{ url_for('static', filename=plant.photo_path) }}{% else %}{{ url_for('static', filename='images/' + plant.photo_path) }}{% endif %}" id="plantPhotoPreview" data-preview-for="photo" alt="Plant Photo" class="rounded-4 border shadow-sm w-100" style="height: 180px; object-fit: cover;">
+          </div>
+          <div class="col-md-8">
+            <label class="form-label fw-semibold small text-secondary">Replace Photograph (Leave blank to keep existing)</label>
+            {{ form.photo(class="form-control", id="photo") }}
+          </div>
+        </div>
+
+        <h5 class="fw-bold text-success border-bottom pb-2 mb-3">3. Care Routine</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Watering Frequency</label>
+            {{ form.watering_frequency(class="form-select", id="wateringFreqSelect") }}
+          </div>
+
+          <div class="col-md-6" id="customWateringDiv" style="display: none;">
+            <label class="form-label fw-semibold small text-secondary">Custom Interval (Days)</label>
+            {{ form.custom_watering_days(class="form-control") }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Fertilizer Routine</label>
+            {{ form.fertilizer_frequency(class="form-select") }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Location</label>
+            {{ form.location(class="form-select") }}
+          </div>
+        </div>
+
+        <h5 class="fw-bold text-success border-bottom pb-2 mb-3">4. Environment & Soil</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Sunlight Requirement</label>
+            {{ form.sunlight(class="form-select") }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Soil Substrate Type</label>
+            {{ form.soil_type(class="form-select") }}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small text-secondary">Care Notes</label>
+            {{ form.notes(class="form-control", rows="3") }}
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+          <a href="{{ url_for('plants.detail', plant_id=plant.id) }}" class="btn btn-light px-4">Cancel</a>
+          <button type="submit" class="btn btn-botanical px-4">
+            <i class="bi bi-save me-1"></i> Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const freqSelect = document.getElementById('wateringFreqSelect');
+  const customDiv = document.getElementById('customWateringDiv');
+  if (freqSelect && customDiv) {
+    function checkCustomFreq() {
+      customDiv.style.display = freqSelect.value === 'custom' ? 'block' : 'none';
+    }
+    freqSelect.addEventListener('change', checkCustomFreq);
+    checkCustomFreq();
+  }
+</script>
+{% endblock %}

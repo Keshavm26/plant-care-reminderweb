@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.name }} – Botanical Library Care Guide{% endblock %}
+
+{% block content %}
+<div class="library-detail-wrapper">
+
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <a href="{{ url_for('library.index') }}" class="btn btn-outline-secondary btn-sm rounded-circle p-2" title="Back to Library">
+        <i class="bi bi-arrow-left fs-5"></i>
+      </a>
+      <div>
+        <h2 class="mb-0 fw-bold">{{ item.name }}</h2>
+        <p class="text-muted small mb-0"><em>{{ item.scientific_name }}</em> • {{ item.category }} • <span class="badge bg-light text-dark border">{{ item.difficulty_level }} Care</span></p>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-botanical" data-bs-toggle="modal" data-bs-target="#adoptModalDetail">
+      <i class="bi bi-plus-lg me-1"></i> Add to My Plants
+    </button>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="botanical-card p-0 overflow-hidden mb-4">
+        <img src="{% if item.photo_url.startswith('uploads/') %}{{ url_for('static', filename=item.photo_url) }}{% else %}{{ url_for('static', filename='images/' + item.photo_url) }}{% endif %}" alt="{{ item.name }}" class="w-100" style="height: 350px; object-fit: cover;">
+      </div>
+
+      <div class="botanical-card">
+        <h5 class="fw-bold text-success mb-3"><i class="bi bi-info-circle me-2"></i>General Description</h5>
+        <p class="small text-muted mb-0 leading-relaxed">{{ item.description }}</p>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <!-- Care Specification Cards -->
+      <div class="row g-3 mb-4">
+        <!-- Watering Guide -->
+        <div class="col-md-6">
+          <div class="botanical-card h-100 border-start border-4 border-primary">
+            <h6 class="fw-bold text-primary mb-2"><i class="bi bi-droplet-fill me-2"></i>Watering Guide</h6>
+            <div class="badge bg-primary-subtle text-primary mb-2">Recommended: Every {{ item.default_watering_days }} days</div>
+            <p class="small text-muted mb-0">{{ item.watering_guide }}</p>
+          </div>
+        </div>
+
+        <!-- Sunlight Guide -->
+        <div class="col-md-6">
+          <div class="botanical-card h-100 border-start border-4 border-warning">
+            <h6 class="fw-bold text-warning-emphasis mb-2"><i class="bi bi-sun-fill me-2"></i>Sunlight Requirements</h6>
+            <div class="badge bg-warning-subtle text-warning-emphasis mb-2">Lighting Condition</div>
+            <p class="small text-muted mb-0">{{ item.sunlight_guide }}</p>
+          </div>
+        </div>
+
+        <!-- Soil Guide -->
+        <div class="col-md-6">
+          <div class="botanical-card h-100 border-start border-4 border-secondary">
+            <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-layers-fill me-2"></i>Soil & Substrate</h6>
+            <div class="badge bg-secondary-subtle text-secondary mb-2">Medium Composition</div>
+            <p class="small text-muted mb-0">{{ item.soil_guide }}</p>
+          </div>
+        </div>
+
+        <!-- Fertilizer Guide -->
+        <div class="col-md-6">
+          <div class="botanical-card h-100 border-start border-4 border-success">
+            <h6 class="fw-bold text-success mb-2"><i class="bi bi-capsule me-2"></i>Fertilizer Routine</h6>
+            <div class="badge bg-success-subtle text-success mb-2">Interval: Every {{ item.default_fertilizer_days }} days</div>
+            <p class="small text-muted mb-0">{{ item.fertilizer_guide }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expert Care Tips -->
+      <div class="botanical-card">
+        <h5 class="fw-bold text-dark mb-3"><i class="bi bi-lightbulb-fill text-warning me-2"></i>Master Horticulturist Tips</h5>
+        <div class="p-3 bg-light rounded-3 border-start border-3 border-success">
+          <p class="small text-muted mb-0">{{ item.care_tips }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Adopt Modal -->
+  <div class="modal fade" id="adoptModalDetail" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <form method="POST" action="{{ url_for('library.adopt', item_id=item.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold text-success"><i class="bi bi-seedling me-2"></i>Adopt {{ item.name }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body py-3">
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Custom Nickname (Optional)</label>
+              <input type="text" name="custom_name" class="form-control" value="{{ item.name }}" placeholder="e.g. My {{ item.name }}">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Placement Location</label>
+              <select name="location" class="form-select">
+                <option value="Indoor">Indoor (Living room, Bedroom, Office)</option>
+                <option value="Balcony">Balcony / Patio</option>
+                <option value="Outdoor Garden">Outdoor Garden</option>
+                <option value="Greenhouse">Greenhouse</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-success" style="background-color: #174C35;">Add to My Collection</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

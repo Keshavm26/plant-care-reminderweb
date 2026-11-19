@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}AI Plant Health Checker – PlantCare{% endblock %}
+
+{% block content %}
+<div class="health-checker-wrapper">
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="mb-1">AI Plant Health & Disease Checker</h2>
+      <p class="text-muted small mb-0">Upload a leaf or plant photograph for botanical disease diagnostics, remedies, and search citations.</p>
+    </div>
+    <a href="{{ url_for('health.reports_list') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2">
+      <i class="bi bi-folder2-open me-1"></i> View Past Reports
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <!-- Upload & Diagnostic Input Form -->
+    <div class="col-lg-5">
+      <div class="botanical-card">
+        <h5 class="fw-bold text-success mb-3"><i class="bi bi-camera me-2"></i>Step 1: Upload Plant Photograph</h5>
+
+        <form method="POST" action="{{ url_for('health.index') }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <!-- Image Preview -->
+          <div class="text-center mb-3">
+            <img src="{{ url_for('static', filename='images/default_plant.png') }}" id="healthUploadPreview" data-preview-for="healthPhoto" alt="Preview" class="rounded-4 border shadow-sm w-100" style="height: 220px; object-fit: cover;">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary">Upload Plant / Leaf Photo *</label>
+            <input type="file" name="photo" id="healthPhoto" class="form-control" accept="image/*" required>
+            <div class="form-text small text-muted">Supports JPG, PNG, WEBP (Focus on damaged or discolored areas).</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary">Select Plant from Collection (Optional)</label>
+            <select name="plant_id" class="form-select">
+              <option value="">-- Or enter plant name below --</option>
+              {% for p in user_plants %}
+              <option value="{{ p.id }}">{{ p.name }} ({{ p.species or p.category }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary">Plant / Crop Name (If not selected)</label>
+            <input type="text" name="custom_plant_name" class="form-control" placeholder="e.g. Tomato, Money Plant, Rose">
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold small text-secondary">Observed Symptoms (Optional)</label>
+            <textarea name="symptoms_description" class="form-control" rows="3" placeholder="Describe spots, wilting, curling, powdery residue, or recent watering changes..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-botanical w-100 py-2">
+            <i class="bi bi-search me-1"></i> Analyze Plant Health
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Diagnostic Results Display -->
+    <div class="col-lg-7">
+      {% if analysis_result %}
+      <div class="botanical-card border-start border-4 border-success">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h4 class="fw-bold text-dark mb-0">Diagnostic Assessment</h4>
+            <span class="text-muted small">AI-Assisted Botanical Pathology Report</span>
+          </div>
+
+          {% if is_demo_result %}
+          <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1 rounded-pill">
+            <i class="bi bi-info-circle me-1"></i> Demo / Offline Analysis
+          </span>
+          {% else %}
+          <span class="badge bg-success px-3 py-1 rounded-pill">
+            <i class="bi bi-stars me-1"></i> Gemini Vision AI
+          </span>
+          {% endif %}
+        </div>
+
+        <!-- Problem Banner -->
+        <div class="p-3 bg-light rounded-3 mb-4 border">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="small text-muted">Suspected Condition / Problem:</div>
+              <h5 class="fw-bold text-danger mb-1">{{ analysis_result.possible_problem }}</h5>
+              <div class="small text-secondary">Identified Plant: <strong>{{ analysis_result.plant_name }}</strong></div>
+            </div>
+            <span class="badge bg-light text-dark border px-3 py-2">
+              Confidence: {{ analysis_result.confidence }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Visible Symptoms -->
+        <div class="mb-3">
+          <h6 class="fw-bold text-dark mb-2"><i class="bi bi-eye text-primary me-2"></i>Visible Symptoms:</h6>
+          <ul class="list-unstyled mb-0">
+            {% for sym in analysis_result.visible_symptoms %}
+            <li class="small text-muted mb-1 d-flex align-items-center gap-2">
+              <i class="bi bi-dot text-danger fs-5"></i> {{ sym }}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <!-- Likely Causes -->
+        <div class="mb-3">
+          <h6 class="fw-bold text-dark mb-2"><i class="bi bi-question-circle text-warning me-2"></i>Likely Causes:</h6>
+          <ul class="list-unstyled mb-0">
+            {% for cause in analysis_result.possible_causes %}
+            <li class="small text-muted mb-1 d-flex align-items-center gap-2">
+              <i class="bi bi-dot text-warning fs-5"></i> {{ cause }}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <!-- Treatment Recommendations -->
+        <div class="mb-3">
+          <h6 class="fw-bold text-dark mb-2"><i class="bi bi-bandaid text-success me-2"></i>Recommended Organic Treatment:</h6>
+          <div class="p-3 bg-success-subtle rounded-3">
+            <ul class="mb-0 ps-3">
+              {% for treat in analysis_result.treatment_suggestions %}
+              <li class="small text-success-emphasis mb-1">{{ treat }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+
+        <!-- Prevention Tips -->
+        <div class="mb-4">
+          <h6 class="fw-bold text-dark mb-2"><i class="bi bi-shield-check text-info me-2"></i>Future Prevention Strategies:</h6>
+          <ul class="mb-0 ps-3 small text-muted">
+            {% for prev in analysis_result.prevention_tips %}
+            <li class="mb-1">{{ prev }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <!-- Google Search Supporting Information & Sources -->
+        <div class="pt-3 border-top">
+          <h6 class="fw-bold text-dark mb-3">
+            <i class="bi bi-google me-2 text-danger"></i>Supporting Scientific References & Sources:
+          </h6>
+
+          {% if supporting_sources %}
+          <div class="row g-2">
+            {% for src in supporting_sources %}
+            <div class="col-12">
+              <div class="p-3 bg-light rounded-3 border">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <a href="{{ src.link }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-primary small text-decoration-none">
+                    {{ src.title }} <i class="bi bi-box-arrow-up-right ms-1" style="font-size: 0.75rem;"></i>
+                  </a>
+                  <span class="badge bg-light text-secondary border small">{{ src.source_name }}</span>
+                </div>
+                <p class="small text-muted mb-0" style="font-size: 0.8rem;">{{ src.snippet }}</p>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="small text-muted">Supporting search sources could not be loaded at this time.</p>
+          {% endif %}
+        </div>
+
+        <div class="alert alert-light border small text-muted mt-3 mb-0">
+          <i class="bi bi-info-circle me-1"></i> Note: AI diagnostics provide guidance based on visual foliage indicators. Always verify before making drastic pruning cuts or applying specialized treatments.
+        </div>
+      </div>
+      {% else %}
+      <!-- Empty Prompt State -->
+      <div class="botanical-card text-center py-5">
+        <div class="empty-state-icon">🩺</div>
+        <h4>Plant Health Diagnostics</h4>
+        <p class="text-muted small max-w-md mx-auto">
+          Upload a clear image of your affected plant leaf or stem on the left to initiate pathology diagnostics, organic remedy recommendations, and verified source citations.
+        </p>
+        <div class="d-inline-flex gap-2">
+          <span class="badge bg-light text-secondary border p-2">Leaf Spot</span>
+          <span class="badge bg-light text-secondary border p-2">Powdery Mildew</span>
+          <span class="badge bg-light text-secondary border p-2">Root Rot</span>
+          <span class="badge bg-light text-secondary border p-2">Nutrient Deficiencies</span>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

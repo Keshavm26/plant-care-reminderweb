@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard – PlantCare{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+
+  <!-- Welcome Hero Banner -->
+  <div class="welcome-hero">
+    <div>
+      <span class="badge bg-success-subtle text-success-emphasis mb-2 px-3 py-1 rounded-pill fw-semibold">
+        🌱 Welcome back, {{ current_user.full_name }}
+      </span>
+      <h1>Let's make your plants happy and healthy!</h1>
+      <p>Keep your botanical collection flourishing with scheduled watering, nutrient care, and intelligent health monitoring.</p>
+      <div class="d-flex gap-3">
+        <a href="{{ url_for('plants.add') }}" class="btn btn-light fw-bold px-4 py-2 rounded-3 text-success shadow-sm">
+          <i class="bi bi-plus-lg me-1"></i> Add New Plant
+        </a>
+        <a href="{{ url_for('watering.index') }}" class="btn btn-outline-light fw-semibold px-3 py-2 rounded-3">
+          <i class="bi bi-droplet-half me-1"></i> Water Schedule
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistics Grid -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon green">
+        <i class="bi bi-tree"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ total_plants }}</div>
+        <div class="stat-label">Total Plants</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon blue">
+        <i class="bi bi-droplet-fill"></i>
+      </div>
+      <div>
+        <div class="stat-value text-primary">{{ plants_needing_water }}</div>
+        <div class="stat-label">Needs Water</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon orange">
+        <i class="bi bi-calendar-event"></i>
+      </div>
+      <div>
+        <div class="stat-value text-warning-emphasis">{{ upcoming_tasks_count }}</div>
+        <div class="stat-label">Upcoming (7d)</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon teal">
+        <i class="bi bi-heart-pulse"></i>
+      </div>
+      <div>
+        <div class="stat-value text-success">{{ healthy_plants }}</div>
+        <div class="stat-label">Healthy Plants</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <!-- Today's Care Tasks -->
+    <div class="col-lg-7 mb-4">
+      <div class="botanical-card h-100">
+        <div class="card-header-clean">
+          <div>
+            <h3>Today's Care Tasks</h3>
+            <span class="text-muted small">Action items needing attention today</span>
+          </div>
+          {% if today_tasks %}
+          <span class="badge bg-warning text-dark px-3 py-1 rounded-pill">{{ today_tasks|length }} Pending</span>
+          {% endif %}
+        </div>
+
+        {% if today_tasks %}
+        <div class="list-group list-group-flush">
+          {% for task in today_tasks %}
+          <div class="list-group-item d-flex align-items-center justify-content-between p-3 border-0 bg-light rounded-3 mb-2">
+            <div class="d-flex align-items-center gap-3">
+              <img src="{% if task.plant.photo_path.startswith('uploads/') %}{{ url_for('static', filename=task.plant.photo_path) }}{% else %}{{ url_for('static', filename='images/' + task.plant.photo_path) }}{% endif %}" alt="{{ task.plant.name }}" class="rounded-3" style="width: 52px; height: 52px; object-fit: cover;">
+              <div>
+                <h6 class="mb-1 fw-bold text-dark">{{ task.plant.name }}</h6>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="badge {% if task.type == 'Watering' %}bg-primary-subtle text-primary{% else %}bg-success-subtle text-success{% endif %} small">
+                    {% if task.type == 'Watering' %}<i class="bi bi-droplet-fill"></i>{% else %}<i class="bi bi-capsule"></i>{% endif %} {{ task.type }}
+                  </span>
+                  <span class="badge {% if task.is_overdue %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-warning-emphasis{% endif %} small">
+                    {{ task.due_label }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <form method="POST" action="{{ task.action_url }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 py-1 shadow-sm" style="background-color: #174C35;">
+                <i class="bi bi-check2"></i> Mark Done
+              </button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <div class="empty-state-icon">🌿</div>
+          <h4>All Caught Up for Today!</h4>
+          <p>None of your plants are due for watering or fertilizer right now. Your garden is thriving.</p>
+          <a href="{{ url_for('plants.add') }}" class="btn btn-botanical-sm btn-botanical">
+            <i class="bi bi-plus-lg"></i> Add Another Plant
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Upcoming Care & Activity Side Column -->
+    <div class="col-lg-5 mb-4">
+      <!-- Upcoming Care -->
+      <div class="botanical-card mb-4">
+        <div class="card-header-clean">
+          <h3>Upcoming Care</h3>
+          <a href="{{ url_for('calendar.index') }}" class="small fw-semibold text-success">View Calendar</a>
+        </div>
+
+        {% if upcoming_care %}
+        <div class="d-flex flex-column gap-2">
+          {% for item in upcoming_care %}
+          <div class="d-flex align-items-center justify-content-between p-2 rounded-2 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+              <span class="fs-5">{% if item.type == 'Watering' %}💧{% else %}🌿{% endif %}</span>
+              <div>
+                <span class="fw-semibold text-dark">{{ item.plant.name }}</span>
+                <span class="text-muted small d-block">{{ item.type }}</span>
+              </div>
+            </div>
+            <span class="badge bg-light text-secondary border">
+              in {{ item.days_away }} day{% if item.days_away > 1 %}s{% endif %}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted small text-center my-3">No upcoming tasks scheduled in the next week.</p>
+        {% endif %}
+      </div>
+
+      <!-- Recent Activities -->
+      <div class="botanical-card">
+        <div class="card-header-clean">
+          <h3>Recent Care History</h3>
+          <a href="{{ url_for('history.index') }}" class="small fw-semibold text-success">Full History</a>
+        </div>
+
+        {% if recent_activities %}
+        <div class="d-flex flex-column gap-2">
+          {% for act in recent_activities %}
+          <div class="d-flex align-items-center gap-2 p-2 border-bottom">
+            <span class="badge bg-success-subtle text-success p-2 rounded-circle">
+              <i class="bi bi-check-lg"></i>
+            </span>
+            <div class="flex-grow-1 overflow-hidden">
+              <span class="fw-semibold text-dark small text-truncate d-block">{{ act.plant.name }}</span>
+              <span class="text-muted small" style="font-size: 0.75rem;">{{ act.activity_type }} • {{ act.completion_date.strftime('%b %d, %H:%M') }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted small text-center my-3">No completed activities logged yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- My Plants Overview Section -->
+  <div class="botanical-card">
+    <div class="card-header-clean">
+      <div>
+        <h3>My Plants ({{ total_plants }})</h3>
+        <span class="text-muted small">Your botanical collection</span>
+      </div>
+      <a href="{{ url_for('plants.index') }}" class="btn btn-botanical-sm btn-botanical-outline">
+        View All Plants <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+
+    {% if plants %}
+    <div class="row row-cols-1 row-cols-md-3 row-cols-xl-4 g-3">
+      {% for plant in plants[:4] %}
+      <div class="col">
+        <div class="plant-card h-100">
+          <img src="{% if plant.photo_path.startswith('uploads/') %}{{ url_for('static', filename=plant.photo_path) }}{% else %}{{ url_for('static', filename='images/' + plant.photo_path) }}{% endif %}" alt="{{ plant.name }}" class="plant-card-img">
+          <div class="plant-card-body">
+            <div class="d-flex justify-content-between align-items-start mb-1">
+              <h5 class="plant-card-title mb-0">{{ plant.name }}</h5>
+              <span class="plant-card-badge badge-indoor">{{ plant.category }}</span>
+            </div>
+            <p class="plant-card-species">{{ plant.species or 'Botanical species' }}</p>
+
+            <div class="plant-card-meta">
+              <div class="meta-row">
+                <span class="meta-label">Health:</span>
+                <span class="badge bg-success-subtle text-success small">{{ plant.health_status }}</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">Next Water:</span>
+                <span class="fw-semibold small text-primary">
+                  {% if plant.next_watering_date %}
+                    {{ plant.next_watering_date.strftime('%b %d') }}
+                  {% else %}
+                    Not scheduled
+                  {% endif %}
+                </span>
+              </div>
+            </div>
+
+            <div class="plant-card-actions">
+              <a href="{{ url_for('plants.detail', plant_id=plant.id) }}" class="btn btn-sm btn-light border flex-grow-1">
+                Details
+              </a>
+              <form method="POST" action="{{ url_for('plants.quick_water', plant_id=plant.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-primary" title="Quick Water">
+                  <i class="bi bi-droplet-fill"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon">🌱</div>
+      <h4>Your Garden is Ready to Blossom</h4>
+      <p>You haven't added any plants to your personal botanical collection yet. Register your first plant or adopt one from the plant library.</p>
+      <div class="d-flex justify-content-center gap-3">
+        <a href="{{ url_for('plants.add') }}" class="btn btn-botanical">
+          <i class="bi bi-plus-lg me-1"></i> Add My First Plant
+        </a>
+        <a href="{{ url_for('library.index') }}" class="btn btn-botanical-outline">
+          <i class="bi bi-book me-1"></i> Explore Plant Library
+        </a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

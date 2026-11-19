@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications – PlantCare{% endblock %}
+
+{% block content %}
+<div class="notifications-wrapper">
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="mb-1">Notification Center</h2>
+      <p class="text-muted small mb-0">Review reminders, health diagnostic reports, and botanical updates.</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <form method="POST" action="{{ url_for('notifications.read_all') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2">
+          <i class="bi bi-check2-all me-1"></i> Mark All as Read
+        </button>
+      </form>
+      <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-2" id="btnTestPush">
+        <i class="bi bi-bell me-1"></i> Test Web Push
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter Pills -->
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{{ url_for('notifications.index', type='all') }}" class="btn btn-sm {% if selected_filter == 'all' %}btn-success{% else %}btn-light border{% endif %} rounded-pill">
+      All Notifications
+    </a>
+    <a href="{{ url_for('notifications.index', type='watering_due') }}" class="btn btn-sm {% if selected_filter == 'watering_due' %}btn-primary{% else %}btn-light border{% endif %} rounded-pill">
+      💧 Watering Due
+    </a>
+    <a href="{{ url_for('notifications.index', type='fertilizer_due') }}" class="btn btn-sm {% if selected_filter == 'fertilizer_due' %}btn-success{% else %}btn-light border{% endif %} rounded-pill">
+      🌿 Fertilizer Due
+    </a>
+    <a href="{{ url_for('notifications.index', type='overdue') }}" class="btn btn-sm {% if selected_filter == 'overdue' %}btn-danger{% else %}btn-light border{% endif %} rounded-pill">
+      ⚠️ Overdue Tasks
+    </a>
+    <a href="{{ url_for('notifications.index', type='health_report') }}" class="btn btn-sm {% if selected_filter == 'health_report' %}btn-info{% else %}btn-light border{% endif %} rounded-pill">
+      🩺 Health Reports
+    </a>
+  </div>
+
+  <!-- Notifications List -->
+  <div class="botanical-card p-0 overflow-hidden">
+    {% if notifications %}
+    <div class="list-group list-group-flush">
+      {% for notif in notifications %}
+      <div class="list-group-item p-3 d-flex align-items-start justify-content-between gap-3 {% if not notif.is_read %}bg-light-subtle border-start border-4 border-success{% endif %}">
+        <div class="d-flex align-items-start gap-3 flex-grow-1">
+          <span class="fs-4">
+            {% if notif.notification_type == 'watering_due' %}💧
+            {% elif notif.notification_type == 'fertilizer_due' %}🌿
+            {% elif notif.notification_type == 'overdue' %}⚠️
+            {% elif notif.notification_type == 'health_report' %}🩺
+            {% else %}🔔{% endif %}
+          </span>
+
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <h6 class="fw-bold mb-0 {% if not notif.is_read %}text-dark{% else %}text-secondary{% endif %}">
+                {{ notif.title }}
+              </h6>
+              {% if not notif.is_read %}
+              <span class="badge bg-success-subtle text-success small">New</span>
+              {% endif %}
+            </div>
+            <p class="small text-muted mb-1">{{ notif.message }}</p>
+            <span class="text-muted" style="font-size: 0.75rem;">
+              {{ notif.created_at.strftime('%B %d, %Y at %H:%M') }}
+            </span>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <a href="{{ notif.link_url }}" class="btn btn-sm btn-outline-success">
+            Open Task <i class="bi bi-arrow-right"></i>
+          </a>
+          {% if not notif.is_read %}
+          <form method="POST" action="{{ url_for('notifications.mark_read', notification_id=notif.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-light border" title="Mark as Read">
+              <i class="bi bi-check2"></i>
+            </button>
+          </form>
+          {% endif %}
+          <form method="POST" action="{{ url_for('notifications.delete', notification_id=notif.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-light border text-danger" title="Delete">
+              <i class="bi bi-trash"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-state-icon">🔔</div>
+      <h4>No Notifications</h4>
+      <p>You have no notifications matching this category.</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

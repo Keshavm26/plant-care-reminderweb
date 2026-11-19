@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Health Report #{{ report.id }} – PlantCare{% endblock %}
+
+{% block content %}
+<div class="report-detail-wrapper">
+
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <a href="{{ url_for('health.reports_list') }}" class="btn btn-outline-secondary btn-sm rounded-circle p-2">
+        <i class="bi bi-arrow-left fs-5"></i>
+      </a>
+      <div>
+        <h2 class="mb-0 fw-bold">Diagnostic Report #{{ report.id }}</h2>
+        <p class="text-muted small mb-0">{{ report.plant_name_identified }} • Scanned on {{ report.created_at.strftime('%B %d, %Y at %H:%M UTC') }}</p>
+      </div>
+    </div>
+
+    <a href="{{ url_for('health.index') }}" class="btn btn-botanical btn-sm">
+      <i class="bi bi-camera me-1"></i> Scan Another Plant
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="botanical-card p-0 overflow-hidden mb-4">
+        <img src="{{ url_for('static', filename=report.image_path) }}" alt="Diagnostic Image" class="w-100" style="height: 320px; object-fit: cover;">
+        <div class="p-3 bg-light border-top">
+          <span class="small text-muted">Original specimen photograph uploaded by user.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="botanical-card border-start border-4 border-success">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h4 class="fw-bold text-danger mb-1">{{ report.possible_problem }}</h4>
+            <span class="small text-muted">Specimen: {{ report.plant_name_identified }}</span>
+          </div>
+          <span class="badge bg-light text-dark border px-3 py-2">Confidence: {{ report.confidence }}</span>
+        </div>
+
+        <!-- Visible Symptoms -->
+        <h6 class="fw-bold text-dark mt-3 mb-2"><i class="bi bi-eye text-primary me-2"></i>Visible Symptoms:</h6>
+        <ul class="small text-muted mb-3">
+          {% for sym in report.get_visible_symptoms() %}
+          <li>{{ sym }}</li>
+          {% endfor %}
+        </ul>
+
+        <!-- Likely Causes -->
+        <h6 class="fw-bold text-dark mb-2"><i class="bi bi-question-circle text-warning me-2"></i>Likely Causes:</h6>
+        <ul class="small text-muted mb-3">
+          {% for cause in report.get_possible_causes() %}
+          <li>{{ cause }}</li>
+          {% endfor %}
+        </ul>
+
+        <!-- Treatment Suggestions -->
+        <h6 class="fw-bold text-dark mb-2"><i class="bi bi-bandaid text-success me-2"></i>Treatment Suggestions:</h6>
+        <div class="p-3 bg-success-subtle rounded-3 mb-3">
+          <ul class="small text-success-emphasis mb-0 ps-3">
+            {% for treat in report.get_treatment_suggestions() %}
+            <li>{{ treat }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <!-- Prevention Tips -->
+        <h6 class="fw-bold text-dark mb-2"><i class="bi bi-shield-check text-info me-2"></i>Prevention Tips:</h6>
+        <ul class="small text-muted mb-4">
+          {% for prev in report.get_prevention_tips() %}
+          <li>{{ prev }}</li>
+          {% endfor %}
+        </ul>
+
+        <!-- Supporting Sources -->
+        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-google text-danger me-2"></i>Supporting Scientific References:</h6>
+        <div class="row g-2">
+          {% for src in report.get_supporting_sources() %}
+          <div class="col-12">
+            <div class="p-3 bg-light rounded-3 border">
+              <a href="{{ src.link }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-primary small text-decoration-none">
+                {{ src.title }} <i class="bi bi-box-arrow-up-right ms-1"></i>
+              </a>
+              <span class="badge bg-light text-secondary border small ms-2">{{ src.source_name }}</span>
+              <p class="small text-muted mb-0 mt-1" style="font-size: 0.8rem;">{{ src.snippet }}</p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

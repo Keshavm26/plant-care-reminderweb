@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Add New Plant – PlantCare{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10 col-xl-8">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <div>
+        <h2 class="mb-1">Add New Plant</h2>
+        <p class="text-muted small mb-0">Register a new plant specimen and generate automatic care schedules.</p>
+      </div>
+      <a href="{{ url_for('plants.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill">
+        <i class="bi bi-arrow-left"></i> Back to Collection
+      </a>
+    </div>
+
+    <div class="botanical-card">
+      <form method="POST" action="{{ url_for('plants.add') }}" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+
+        <!-- Basic Plant Information -->
+        <h5 class="fw-bold text-success border-bottom pb-2 mb-3">1. Plant Identity</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Plant Name *</label>
+            {{ form.name(class="form-control", placeholder="e.g. Living Room Monstera, Rose Bush") }}
+            {% for error in form.name.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Plant Category *</label>
+            {{ form.category(class="form-select") }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Species / Scientific Name (Optional)</label>
+            {{ form.species(class="form-control", placeholder="e.g. Monstera deliciosa, Ocimum tenuiflorum") }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Adoption / Planting Date</label>
+            {{ form.planting_date(class="form-control", type="date") }}
+          </div>
+        </div>
+
+        <!-- Photograph Upload with Live Preview -->
+        <h5 class="fw-bold text-success border-bottom pb-2 mb-3">2. Plant Photograph</h5>
+        <div class="row align-items-center g-3 mb-4">
+          <div class="col-md-4 text-center">
+            <img src="{{ url_for('static', filename='images/default_plant.png') }}" id="plantPhotoPreview" data-preview-for="photo" alt="Preview" class="rounded-4 border shadow-sm w-100" style="height: 180px; object-fit: cover;">
+          </div>
+          <div class="col-md-8">
+            <label class="form-label fw-semibold small text-secondary">Select Photograph (JPG, PNG, WEBP)</label>
+            {{ form.photo(class="form-control", id="photo") }}
+            <div class="form-text small text-muted">Upload a crisp photo of your plant or leaf for growth and health tracking.</div>
+            {% for error in form.photo.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Care Scheduling Settings -->
+        <h5 class="fw-bold text-success border-bottom pb-2 mb-3">3. Care Routine & Automatic Schedules</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Watering Frequency *</label>
+            {{ form.watering_frequency(class="form-select", id="wateringFreqSelect") }}
+            <div class="form-text small text-muted">A recurring schedule will be initiated immediately.</div>
+          </div>
+
+          <div class="col-md-6" id="customWateringDiv" style="display: none;">
+            <label class="form-label fw-semibold small text-secondary">Custom Interval (Number of days) *</label>
+            {{ form.custom_watering_days(class="form-control", placeholder="e.g. 4") }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Fertilizer Routine</label>
+            {{ form.fertilizer_frequency(class="form-select") }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Location</label>
+            {{ form.location(class="form-select") }}
+          </div>
+        </div>
+
+        <!-- Environmental & Soil Needs -->
+        <h5 class="fw-bold text-success border-bottom pb-2 mb-3">4. Environment & Soil</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Sunlight Requirement</label>
+            {{ form.sunlight(class="form-select") }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-secondary">Soil Substrate Type</label>
+            {{ form.soil_type(class="form-select") }}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold small text-secondary">Care Notes & Specific Instructions</label>
+            {{ form.notes(class="form-control", rows="3", placeholder="Add any special potting notes, fertilizer brands, or pest observations...") }}
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+          <a href="{{ url_for('plants.index') }}" class="btn btn-light px-4">Cancel</a>
+          <button type="submit" class="btn btn-botanical px-4">
+            <i class="bi bi-check-lg me-1"></i> Register Plant & Generate Schedule
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Toggle custom watering interval input
+  const freqSelect = document.getElementById('wateringFreqSelect');
+  const customDiv = document.getElementById('customWateringDiv');
+  if (freqSelect && customDiv) {
+    function checkCustomFreq() {
+      customDiv.style.display = freqSelect.value === 'custom' ? 'block' : 'none';
+    }
+    freqSelect.addEventListener('change', checkCustomFreq);
+    checkCustomFreq();
+  }
+</script>
+{% endblock %}

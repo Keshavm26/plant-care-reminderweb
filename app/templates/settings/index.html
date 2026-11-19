@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Settings & Preferences – PlantCare{% endblock %}
+
+{% block content %}
+<div class="settings-wrapper">
+
+  <div class="mb-4">
+    <h2 class="mb-1">Application Settings & Reminders</h2>
+    <p class="text-muted small mb-0">Configure Web Push notifications, audio alert tones, connected devices, and demo tools.</p>
+  </div>
+
+  <div class="row g-4">
+    <!-- Left Column: Notification & Audio Preferences -->
+    <div class="col-lg-6">
+      <div class="botanical-card mb-4">
+        <h5 class="fw-bold text-success mb-3"><i class="bi bi-bell-fill me-2"></i>Reminder & Notification Preferences</h5>
+
+        <form method="POST" action="{{ url_for('settings.index') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="update_preferences" value="1">
+
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" name="watering_push_enabled" id="waterPush" {% if pref.watering_push_enabled %}checked{% endif %}>
+            <label class="form-check-label ms-2" for="waterPush">
+              <span class="fw-semibold text-dark d-block">Watering Push Reminders</span>
+              <span class="small text-muted">Receive background push alerts when plant soil watering is due.</span>
+            </label>
+          </div>
+
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" name="fertilizer_push_enabled" id="fertPush" {% if pref.fertilizer_push_enabled %}checked{% endif %}>
+            <label class="form-check-label ms-2" for="fertPush">
+              <span class="fw-semibold text-dark d-block">Fertilizer Push Reminders</span>
+              <span class="small text-muted">Receive background alerts when nutrient feedings are scheduled.</span>
+            </label>
+          </div>
+
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" name="overdue_push_enabled" id="overduePush" {% if pref.overdue_push_enabled %}checked{% endif %}>
+            <label class="form-check-label ms-2" for="overduePush">
+              <span class="fw-semibold text-dark d-block">Overdue Care Alerts</span>
+              <span class="small text-muted">Urgent alerts for tasks pending beyond scheduled intervals.</span>
+            </label>
+          </div>
+
+          <div class="form-check form-switch mb-4">
+            <input class="form-check-input" type="checkbox" name="in_app_enabled" id="inAppNotif" {% if pref.in_app_enabled %}checked{% endif %}>
+            <label class="form-check-label ms-2" for="inAppNotif">
+              <span class="fw-semibold text-dark d-block">In-App Notification Center</span>
+              <span class="small text-muted">Store alerts inside the top bell and notification hub.</span>
+            </label>
+          </div>
+
+          <!-- Sound Preferences -->
+          <h5 class="fw-bold text-dark border-top pt-3 mb-3"><i class="bi bi-volume-up me-2 text-primary"></i>Audio Alert Sounds</h5>
+
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" name="sound_enabled" id="soundToggle" {% if pref.sound_enabled %}checked{% endif %}>
+            <label class="form-check-label ms-2" for="soundToggle">
+              <span class="fw-semibold text-dark d-block">Play Reminder Audio Alert</span>
+              <span class="small text-muted">Plays a pleasant botanical tone when reminders trigger.</span>
+            </label>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold small text-secondary">Selected Alert Tone</label>
+            <div class="input-group">
+              <select name="sound_choice" id="sound_choice" class="form-select">
+                <option value="chime" {% if pref.sound_choice == 'chime' %}selected{% endif %}>Gentle Botanical Chime (F-A-C)</option>
+                <option value="bell" {% if pref.sound_choice == 'bell' %}selected{% endif %}>Deep Forest Bell</option>
+                <option value="breeze" {% if pref.sound_choice == 'breeze' %}selected{% endif %}>Morning Breeze Harmonic</option>
+              </select>
+              <button type="button" class="btn btn-outline-success btn-test-sound">
+                <i class="bi bi-play-circle me-1"></i> Test Sound
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-botanical w-100 py-2">
+            <i class="bi bi-check-lg me-1"></i> Save Notification Preferences
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right Column: Web Push Device Subscriptions & Demo Controls -->
+    <div class="col-lg-6">
+      <!-- Web Push Device Status -->
+      <div class="botanical-card mb-4">
+        <h5 class="fw-bold text-dark mb-3"><i class="bi bi-broadcast me-2 text-primary"></i>Browser Web Push Status</h5>
+
+        <div class="p-3 bg-light rounded-3 mb-3 border">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-semibold text-dark">Current Browser Status:</span>
+            <div id="pushStatusBadge">
+              <span class="badge bg-secondary">Checking...</span>
+            </div>
+          </div>
+          <p class="small text-muted mb-0">
+            Web Push operates via modern Service Workers, delivering reminders to your desktop or mobile operating system even when the tab is closed.
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          <button type="button" class="btn btn-success flex-grow-1" id="btnEnablePush" style="background-color: #174C35;">
+            <i class="bi bi-bell-plus me-1"></i> Enable Push Notifications
+          </button>
+          <button type="button" class="btn btn-outline-primary" id="btnTestPush">
+            <i class="bi bi-send-check me-1"></i> Send Test Notification
+          </button>
+        </div>
+
+        <!-- Connected Devices List -->
+        <h6 class="fw-bold text-secondary mb-2">Active Connected Devices ({{ subscriptions|length }})</h6>
+        {% if subscriptions %}
+        <div class="list-group list-group-flush border rounded-3 mb-2">
+          {% for sub in subscriptions %}
+          <div class="list-group-item d-flex justify-content-between align-items-center p-2">
+            <div>
+              <span class="fw-semibold small d-block">{{ sub.device_name }}</span>
+              <span class="text-muted small" style="font-size: 0.72rem;">Last active: {{ sub.last_used_at.strftime('%b %d, %H:%M') }}</span>
+            </div>
+            <form method="POST" action="{{ url_for('settings.remove_device', device_id=sub.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger p-1" title="Unregister Device">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="small text-muted mb-2">No active browser devices registered yet. Click "Enable Push Notifications" to subscribe this device.</p>
+        {% endif %}
+      </div>
+
+      <!-- College Demo & Simulation Controls -->
+      <div class="botanical-card border-start border-4 border-warning">
+        <h5 class="fw-bold text-dark mb-2"><i class="bi bi-mortarboard-fill text-warning me-2"></i>College Presentation Demo Mode</h5>
+        <p class="small text-muted mb-3">
+          Simulate background events immediately during live demonstration without having to wait multiple days.
+        </p>
+
+        <div class="d-grid gap-2">
+          <button type="button" class="btn btn-warning text-dark fw-bold" id="btnSimulateDue">
+            <i class="bi bi-clock-history me-1"></i> Simulate Due Watering Reminder
+          </button>
+        </div>
+
+        <div class="alert alert-light border small text-muted mt-3 mb-0">
+          <i class="bi bi-info-circle me-1"></i> <strong>Live Push Demo Note:</strong> Ensure this tab has granted browser notification permissions. If testing while the tab is closed, leave the Flask server running in the terminal.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

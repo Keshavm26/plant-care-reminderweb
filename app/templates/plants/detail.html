@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}{{ plant.name }} – PlantCare Details{% endblock %}
+
+{% block content %}
+<div class="plant-detail-wrapper">
+
+  <!-- Top Navigation & Action Header -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <a href="{{ url_for('plants.index') }}" class="btn btn-outline-secondary btn-sm rounded-circle p-2" title="Back to Collection">
+        <i class="bi bi-arrow-left fs-5"></i>
+      </a>
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h2 class="mb-0 fw-bold">{{ plant.name }}</h2>
+          <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill">{{ plant.health_status }}</span>
+        </div>
+        <p class="text-muted small mb-0"><em>{{ plant.species or 'Botanical Specimen' }}</em> • {{ plant.category }} • {{ plant.location }}</p>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <!-- Quick Water -->
+      <form method="POST" action="{{ url_for('plants.quick_water', plant_id=plant.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 py-2 fw-semibold">
+          <i class="bi bi-droplet-fill me-1"></i> Water Now
+        </button>
+      </form>
+
+      <!-- Quick Fertilize -->
+      <form method="POST" action="{{ url_for('plants.quick_fertilize', plant_id=plant.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 py-2 fw-semibold" style="background-color: #174C35;">
+          <i class="bi bi-capsule me-1"></i> Feed Fertilizer
+        </button>
+      </form>
+
+      <!-- Health Check -->
+      <a href="{{ url_for('health.index') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-2 fw-semibold">
+        <i class="bi bi-heart-pulse me-1"></i> Check Health
+      </a>
+
+      <!-- Growth Tracker -->
+      <a href="{{ url_for('growth.index', plant_id=plant.id) }}" class="btn btn-outline-success btn-sm rounded-pill px-3 py-2 fw-semibold">
+        <i class="bi bi-graph-up me-1"></i> Track Growth
+      </a>
+
+      <a href="{{ url_for('plants.edit', plant_id=plant.id) }}" class="btn btn-light border btn-sm rounded-pill px-3 py-2">
+        <i class="bi bi-pencil me-1"></i> Edit
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <!-- Left Column: Photograph and Environmental Profile -->
+    <div class="col-lg-5">
+      <div class="botanical-card p-0 overflow-hidden mb-4">
+        <img src="{% if plant.photo_path.startswith('uploads/') %}{{ url_for('static', filename=plant.photo_path) }}{% else %}{{ url_for('static', filename='images/' + plant.photo_path) }}{% endif %}" alt="{{ plant.name }}" class="w-100" style="height: 320px; object-fit: cover;">
+        <div class="p-3 bg-light border-top d-flex justify-content-between align-items-center">
+          <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i> Added on {{ plant.planting_date.strftime('%B %d, %Y') }}</span>
+          <span class="badge bg-secondary-subtle text-secondary">{{ plant.location }}</span>
+        </div>
+      </div>
+
+      <!-- Environmental Needs -->
+      <div class="botanical-card">
+        <h5 class="fw-bold text-success mb-3"><i class="bi bi-sun me-2"></i>Care Profile</h5>
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Sunlight Requirement:</span>
+            <span class="fw-semibold text-dark text-end">{{ plant.sunlight }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Soil Substrate:</span>
+            <span class="fw-semibold text-dark text-end">{{ plant.soil_type }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Watering Cadence:</span>
+            <span class="fw-semibold text-primary text-end">Every {{ plant.watering_frequency_days }} days</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0 py-2">
+            <span class="text-muted">Fertilizer Cadence:</span>
+            <span class="fw-semibold text-success text-end">
+              {% if plant.fertilizer_frequency_days and plant.fertilizer_frequency_days > 0 %}
+                Every {{ plant.fertilizer_frequency_days }} days
+              {% else %}
+                None
+              {% endif %}
+            </span>
+          </li>
+        </ul>
+
+        {% if plant.notes %}
+        <div class="mt-3 pt-3 border-top">
+          <h6 class="fw-bold small text-secondary mb-1">Notes & Observations:</h6>
+          <p class="small text-muted mb-0">{{ plant.notes }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Column: Active Schedules and History -->
+    <div class="col-lg-7">
+      <!-- Active Schedules Row -->
+      <div class="row g-3 mb-4">
+        <!-- Watering Schedule Card -->
+        <div class="col-md-6">
+          <div class="botanical-card h-100 border-start border-4 border-primary">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-primary-subtle text-primary"><i class="bi bi-droplet-fill me-1"></i>Watering Schedule</span>
+              {% if w_sched %}
+              <span class="badge {% if w_sched.is_overdue %}bg-danger{% elif w_sched.is_due_today %}bg-warning text-dark{% else %}bg-light text-secondary border{% endif %}">
+                {{ w_sched.status_label }}
+              </span>
+              {% endif %}
+            </div>
+
+            {% if w_sched %}
+            <div class="my-2">
+              <div class="small text-muted">Next Due:</div>
+              <div class="fs-5 fw-bold text-dark">{{ (w_sched.snooze_until or w_sched.next_watered_date).strftime('%A, %b %d') }}</div>
+            </div>
+            <div class="small text-muted mb-3">
+              Last watered: {{ w_sched.last_watered_date.strftime('%b %d, %Y') if w_sched.last_watered_date else 'Not recorded' }}
+            </div>
+
+            <div class="d-flex gap-2">
+              <form method="POST" action="{{ url_for('plants.quick_water', plant_id=plant.id) }}" class="flex-grow-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Water</button>
+              </form>
+              <form method="POST" action="{{ url_for('watering.snooze', schedule_id=w_sched.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="days" value="1">
+                <button type="submit" class="btn btn-outline-secondary btn-sm" title="Snooze 1 Day">Snooze</button>
+              </form>
+            </div>
+            {% else %}
+            <p class="text-muted small">No active watering schedule found.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Fertilizer Schedule Card -->
+        <div class="col-md-6">
+          <div class="botanical-card h-100 border-start border-4 border-success">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-success-subtle text-success"><i class="bi bi-capsule me-1"></i>Fertilizer Schedule</span>
+              {% if f_sched %}
+              <span class="badge {% if f_sched.is_overdue %}bg-danger{% elif f_sched.is_due_today %}bg-warning text-dark{% else %}bg-light text-secondary border{% endif %}">
+                {{ f_sched.status_label }}
+              </span>
+              {% endif %}
+            </div>
+
+            {% if f_sched %}
+            <div class="my-2">
+              <div class="small text-muted">Next Due:</div>
+              <div class="fs-5 fw-bold text-dark">{{ (f_sched.snooze_until or f_sched.next_fertilized_date).strftime('%A, %b %d') }}</div>
+            </div>
+            <div class="small text-muted mb-3">
+              Type: {{ f_sched.fertilizer_type }}
+            </div>
+
+            <div class="d-flex gap-2">
+              <form method="POST" action="{{ url_for('plants.quick_fertilize', plant_id=plant.id) }}" class="flex-grow-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-success btn-sm w-100" style="background-color: #174C35;">Feed</button>
+              </form>
+              <form method="POST" action="{{ url_for('fertilizer.snooze', schedule_id=f_sched.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="days" value="2">
+                <button type="submit" class="btn btn-outline-secondary btn-sm" title="Snooze 2 Days">Snooze</button>
+              </form>
+            </div>
+            {% else %}
+            <p class="text-muted small">No active fertilizer schedule configured.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Care Activities -->
+      <div class="botanical-card mb-4">
+        <h5 class="fw-bold text-dark mb-3"><i class="bi bi-clock-history me-2 text-success"></i>Care Activity Timeline</h5>
+        {% if activities %}
+        <div class="timeline-feed">
+          {% for act in activities %}
+          <div class="d-flex align-items-start gap-3 py-2 border-bottom">
+            <span class="badge {% if act.activity_type == 'Watering' %}bg-primary-subtle text-primary{% elif act.activity_type == 'Fertilizer' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %} p-2 rounded-circle">
+              {% if act.activity_type == 'Watering' %}💧{% elif act.activity_type == 'Fertilizer' %}🌿{% else %}🌱{% endif %}
+            </span>
+            <div class="flex-grow-1">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-semibold text-dark">{{ act.activity_type }}</span>
+                <span class="small text-muted">{{ act.completion_date.strftime('%b %d, %Y - %H:%M') }}</span>
+              </div>
+              <p class="small text-muted mb-0">{{ act.notes }}</p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted small text-center my-3">No care activities recorded for this plant yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Care Calendar – PlantCare{% endblock %}
+
+{% block content %}
+<div class="calendar-wrapper">
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="mb-1">Botanical Care Calendar</h2>
+      <p class="text-muted small mb-0">Visualize all scheduled watering, fertilizer routines, and completed activities.</p>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <div class="d-flex align-items-center gap-2 small">
+        <span class="badge" style="background-color: #174C35;">💧 Watering</span>
+        <span class="badge" style="background-color: #2E7D32;">🌿 Fertilizer</span>
+        <span class="badge" style="background-color: #A8BFA3; color: #26332B;">✓ Completed</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="botanical-card p-4">
+    <div id="plantcareCalendar"></div>
+  </div>
+
+  <!-- Event Detail Modal -->
+  <div class="modal fade" id="calendarEventModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold" id="calModalTitle">Task Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body py-3">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="fs-1" id="calModalIcon">🌿</span>
+            <div>
+              <h5 class="mb-0 fw-bold" id="calModalPlantName">Plant Name</h5>
+              <span class="badge" id="calModalBadge">Watering</span>
+            </div>
+          </div>
+          <p class="small text-muted mb-1" id="calModalDate">Date: ...</p>
+          <p class="small text-muted mb-0" id="calModalDetails">Details: ...</p>
+        </div>
+        <div class="modal-footer border-0 pt-0" id="calModalActions">
+          <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var calendarEl = document.getElementById('plantcareCalendar');
+    if (!calendarEl) return;
+
+    var calendar = new FullCalendar.Calendar(calendarEl, {
+      initialView: 'dayGridMonth',
+      headerToolbar: {
+        left: 'prev,next today',
+        center: 'title',
+        right: 'dayGridMonth,timeGridWeek,timeGridDay'
+      },
+      events: '/api/calendar/events',
+      eventTimeFormat: {
+        hour: '2-digit',
+        minute: '2-digit',
+        meridiem: false
+      },
+      eventClick: function(info) {
+        var event = info.event;
+        var props = event.extendedProps;
+
+        document.getElementById('calModalTitle').textContent = event.title;
+        document.getElementById('calModalPlantName').textContent = props.plant_name || event.title;
+        document.getElementById('calModalDate').textContent = 'Scheduled for: ' + event.startStr;
+        
+        var badge = document.getElementById('calModalBadge');
+        var icon = document.getElementById('calModalIcon');
+        var details = document.getElementById('calModalDetails');
+        var actions = document.getElementById('calModalActions');
+
+        if (props.type === 'Watering') {
+          badge.className = 'badge bg-primary';
+          badge.textContent = 'Watering Due (' + props.status + ')';
+          icon.textContent = '💧';
+          details.textContent = 'Routine: ' + (props.frequency || 'Scheduled watering');
+          actions.innerHTML = `
+            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+            <form method="POST" action="/watering/${props.plant_id}/water">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-primary btn-sm">Mark as Watered</button>
+            </form>
+          `;
+        } else if (props.type === 'Fertilizer') {
+          badge.className = 'badge bg-success';
+          badge.textContent = 'Fertilizer Due (' + props.status + ')';
+          icon.textContent = '🌿';
+          details.textContent = 'Type: ' + (props.fertilizer_type || 'Nutrient feeding');
+          actions.innerHTML = `
+            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+            <form method="POST" action="/fertilizer/${props.plant_id}/fertilize">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-success btn-sm">Mark as Fertilized</button>
+            </form>
+          `;
+        } else {
+          badge.className = 'badge bg-secondary';
+          badge.textContent = 'Completed Activity';
+          icon.textContent = '✓';
+          details.textContent = 'Notes: ' + (props.notes || 'Activity completed');
+          actions.innerHTML = '<button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>';
+        }
+
+        var modal = new bootstrap.Modal(document.getElementById('calendarEventModal'));
+        modal.show();
+      }
+    });
+
+    calendar.render();
+  });
+</script>
+{% endblock %}

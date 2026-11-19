@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}My Plants – PlantCare{% endblock %}
+
+{% block content %}
+<div class="plants-page-wrapper">
+
+  <!-- Header with Actions -->
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="mb-1">My Botanical Collection</h2>
+      <p class="text-muted small mb-0">Manage all registered plants, schedules, and health records.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('plants.add') }}" class="btn btn-botanical">
+        <i class="bi bi-plus-lg me-1"></i> Add New Plant
+      </a>
+      <a href="{{ url_for('library.index') }}" class="btn btn-botanical-outline">
+        <i class="bi bi-book me-1"></i> Adopt from Library
+      </a>
+    </div>
+  </div>
+
+  <!-- Filters & Search Toolbar -->
+  <div class="botanical-card p-3 mb-4">
+    <form method="GET" action="{{ url_for('plants.index') }}" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" name="q" class="form-control bg-light border-start-0" placeholder="Search by name or species..." value="{{ search }}">
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <select name="category" class="form-select bg-light" onchange="this.form.submit()">
+          {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <select name="sort" class="form-select bg-light" onchange="this.form.submit()">
+          <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Sort: Newly Added</option>
+          <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Sort: Name (A-Z)</option>
+          <option value="health" {% if sort_by == 'health' %}selected{% endif %}>Sort: Health Status</option>
+          <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Sort: Oldest Added</option>
+        </select>
+      </div>
+
+      <div class="col-md-2 d-flex justify-content-end gap-1">
+        <button type="submit" class="btn btn-success flex-grow-1" style="background-color: #174C35;">Filter</button>
+        {% if search or selected_category != 'All' %}
+        <a href="{{ url_for('plants.index') }}" class="btn btn-light border" title="Reset Filters">
+          <i class="bi bi-x-lg"></i>
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Plant Cards Grid -->
+  {% if plants %}
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-4">
+    {% for plant in plants %}
+    <div class="col">
+      <div class="plant-card h-100">
+        <div class="position-relative">
+          <img src="{% if plant.photo_path.startswith('uploads/') %}{{ url_for('static', filename=plant.photo_path) }}{% else %}{{ url_for('static', filename='images/' + plant.photo_path) }}{% endif %}" alt="{{ plant.name }}" class="plant-card-img">
+          <span class="position-absolute top-0 end-0 m-2 badge bg-dark bg-opacity-75 text-white">
+            {{ plant.location }}
+          </span>
+        </div>
+
+        <div class="plant-card-body">
+          <div class="d-flex justify-content-between align-items-start mb-1">
+            <h5 class="plant-card-title mb-0">{{ plant.name }}</h5>
+            <span class="plant-card-badge badge-indoor">{{ plant.category }}</span>
+          </div>
+          <p class="plant-card-species">{{ plant.species or 'Botanical Specimen' }}</p>
+
+          <div class="plant-card-meta">
+            <div class="meta-row">
+              <span class="meta-label">Watering:</span>
+              <span class="fw-semibold small text-primary">Every {{ plant.watering_frequency_days }} days</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Next Water:</span>
+              <span class="fw-semibold small {% if plant.current_watering_schedule and plant.current_watering_schedule.is_overdue %}text-danger{% else %}text-success{% endif %}">
+                {% if plant.next_watering_date %}
+                  {{ plant.next_watering_date.strftime('%b %d, %Y') }}
+                {% else %}
+                  None
+                {% endif %}
+              </span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Fertilizer:</span>
+              <span class="small text-secondary">
+                {% if plant.fertilizer_frequency_days and plant.fertilizer_frequency_days > 0 %}
+                  Every {{ plant.fertilizer_frequency_days }}d
+                {% else %}
+                  Not configured
+                {% endif %}
+              </span>
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="d-flex gap-1 mb-2 pt-2 border-top">
+            <form method="POST" action="{{ url_for('plants.quick_water', plant_id=plant.id) }}" class="flex-grow-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-primary w-100" title="Water Now">
+                <i class="bi bi-droplet-fill"></i> Water
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('plants.quick_fertilize', plant_id=plant.id) }}" class="flex-grow-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-outline-success w-100" title="Fertilize Now">
+                <i class="bi bi-capsule"></i> Feed
+              </button>
+            </form>
+          </div>
+
+          <div class="plant-card-actions">
+            <a href="{{ url_for('plants.detail', plant_id=plant.id) }}" class="btn btn-sm btn-light border flex-grow-1">
+              Details
+            </a>
+            <a href="{{ url_for('plants.edit', plant_id=plant.id) }}" class="btn btn-sm btn-light border" title="Edit Plant">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deletePlantModal{{ plant.id }}" title="Delete Plant">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deletePlantModal{{ plant.id }}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Plant</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body py-3">
+            <p>Are you sure you want to remove <strong>{{ plant.name }}</strong> from your garden?</p>
+            <p class="text-muted small mb-0">All associated watering schedules, fertilizer reminders, health reports, and growth records will be permanently deleted.</p>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <form method="POST" action="{{ url_for('plants.delete', plant_id=plant.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-danger">Yes, Delete Plant</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="botanical-card text-center py-5">
+    <div class="empty-state-icon">🌿</div>
+    <h4>No Plants Found</h4>
+    {% if search or selected_category != 'All' %}
+    <p class="text-muted">No botanical records match your current filters.</p>
+    <a href="{{ url_for('plants.index') }}" class="btn btn-botanical-outline">Clear Filters</a>
+    {% else %}
+    <p class="text-muted">You haven't registered any plants in your personal collection yet.</p>
+    <a href="{{ url_for('plants.add') }}" class="btn btn-botanical">Add Your First Plant</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In – PlantCare{% endblock %}
+
+{% block public_content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5 col-xl-4">
+    <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+      <div class="card-header text-center py-4 bg-white border-0">
+        <div class="d-inline-flex p-3 rounded-circle bg-success-subtle mb-3 text-success">
+          <i class="bi bi-flower1 fs-1"></i>
+        </div>
+        <h3 class="fw-bold text-success-emphasis mb-1">Welcome to PlantCare</h3>
+        <p class="text-muted small mb-0">Your plants, your care, their happy growth.</p>
+      </div>
+
+      <div class="card-body p-4 pt-0">
+        <form method="POST" action="{{ url_for('auth.login') }}">
+          {{ form.hidden_tag() }}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary">Email Address</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-muted"></i></span>
+              {{ form.email(class="form-control bg-light border-start-0", placeholder="name@example.com") }}
+            </div>
+            {% for error in form.email.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <label class="form-label fw-semibold small text-secondary">Password</label>
+              <a href="{{ url_for('auth.forgot_password') }}" class="small text-success text-decoration-none">Forgot?</a>
+            </div>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+              {{ form.password(class="form-control bg-light border-start-0", placeholder="••••••••") }}
+            </div>
+            {% for error in form.password.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="form-check mb-4">
+            {{ form.remember_me(class="form-check-input") }}
+            <label class="form-check-label small text-muted" for="remember_me">
+              Keep me signed in
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-success w-100 py-2 fw-semibold rounded-3 mb-3" style="background-color: #174C35; border-color: #174C35;">
+            Sign In to Garden
+          </button>
+        </form>
+
+        <div class="text-center mt-3 pt-3 border-top">
+          <p class="small text-muted mb-0">
+            Don't have an account yet? 
+            <a href="{{ url_for('auth.register') }}" class="text-success fw-bold text-decoration-none">Create Account</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

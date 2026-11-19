@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}Plant Growth Tracker – PlantCare{% endblock %}
+
+{% block content %}
+<div class="growth-tracker-wrapper">
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+      <h2 class="mb-1">Plant Growth & Milestone Tracker</h2>
+      <p class="text-muted small mb-0">Record photographic progress, height metrics, and visual comparison timelines.</p>
+    </div>
+
+    <!-- Plant Selector -->
+    <form method="GET" action="{{ url_for('growth.index') }}" class="d-flex align-items-center gap-2">
+      <label class="small text-muted text-nowrap">Track Plant:</label>
+      <select name="plant_id" class="form-select form-select-sm bg-white" onchange="this.form.submit()">
+        {% for p in plants %}
+        <option value="{{ p.id }}" {% if selected_plant and selected_plant.id == p.id %}selected{% endif %}>{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  {% if selected_plant %}
+  <div class="row g-4 mb-4">
+    <!-- Log New Growth Milestone Card -->
+    <div class="col-lg-5">
+      <div class="botanical-card">
+        <h5 class="fw-bold text-success mb-3"><i class="bi bi-camera me-2"></i>Log Growth Observation</h5>
+
+        <form method="POST" action="{{ url_for('growth.add_record') }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="plant_id" value="{{ selected_plant.id }}">
+
+          <!-- Photo Preview -->
+          <div class="text-center mb-3">
+            <img src="{{ url_for('static', filename='images/default_plant.png') }}" id="growthPhotoPreview" data-preview-for="growthPhoto" alt="Preview" class="rounded-4 border shadow-sm w-100" style="height: 180px; object-fit: cover;">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary">Milestone Photograph *</label>
+            <input type="file" name="photo" id="growthPhoto" class="form-control" accept="image/*" required>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small text-secondary">Observation Date *</label>
+              <input type="date" name="observation_date" class="form-control" value="{{ now_date }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small text-secondary">Height (cm, optional)</label>
+              <input type="number" step="0.1" name="height_cm" class="form-control" placeholder="e.g. 24.5">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small text-secondary">Growth Condition *</label>
+            <select name="growth_condition" class="form-select">
+              <option value="Excellent">Excellent – Vigorous & flourishing</option>
+              <option value="Good" selected>Good – Steady growth & foliage</option>
+              <option value="Average">Average – Stable, no growth</option>
+              <option value="Poor">Poor – Sluggish or stressed</option>
+            </select>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold small text-secondary">Notes & Observations</label>
+            <textarea name="notes" class="form-control" rows="2" placeholder="e.g. New leaf unfurled, stem thickened..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-botanical w-100 py-2">
+            <i class="bi bi-plus-lg me-1"></i> Save Growth Milestone
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Side-by-Side Photographic Comparison -->
+    <div class="col-lg-7">
+      <div class="botanical-card mb-4">
+        <h5 class="fw-bold text-dark mb-3"><i class="bi bi-images me-2 text-success"></i>Photo Comparison: First vs Latest</h5>
+
+        <div class="row g-3">
+          <div class="col-6 text-center">
+            <div class="p-2 border rounded-3 bg-light">
+              <span class="badge bg-secondary mb-2">Initial Record</span>
+              <img src="{% if initial_photo.startswith('uploads/') %}{{ url_for('static', filename=initial_photo) }}{% else %}{{ url_for('static', filename='images/' + initial_photo) }}{% endif %}" alt="Initial" class="w-100 rounded-2" style="height: 190px; object-fit: cover;">
+              <span class="small text-muted d-block mt-2">{{ selected_plant.planting_date.strftime('%b %d, %Y') }}</span>
+            </div>
+          </div>
+
+          <div class="col-6 text-center">
+            <div class="p-2 border rounded-3 bg-light">
+              <span class="badge bg-success mb-2">Latest Milestone</span>
+              <img src="{% if latest_photo.startswith('uploads/') %}{{ url_for('static', filename=latest_photo) }}{% else %}{{ url_for('static', filename='images/' + latest_photo) }}{% endif %}" alt="Latest" class="w-100 rounded-2" style="height: 190px; object-fit: cover;">
+              <span class="small text-muted d-block mt-2">
+                {% if records %}{{ records[-1].observation_date.strftime('%b %d, %Y') }}{% else %}Current{% endif %}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Growth Height Chart with Chart.js -->
+      <div class="botanical-card">
+        <h5 class="fw-bold text-dark mb-3"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Height Growth Metric (cm)</h5>
+        <div style="height: 220px;">
+          <canvas id="growthChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Growth Timeline Feed -->
+  <div class="botanical-card">
+    <h5 class="fw-bold text-dark mb-3"><i class="bi bi-clock-history me-2 text-success"></i>Observation History Timeline ({{ records|length }})</h5>
+
+    {% if records %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+      {% for rec in records|reverse %}
+      <div class="col">
+        <div class="card border rounded-3 overflow-hidden h-100">
+          <img src="{{ url_for('static', filename=rec.photo_path) }}" alt="Growth Record" class="card-img-top" style="height: 160px; object-fit: cover;">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="fw-bold text-dark small">{{ rec.observation_date.strftime('%B %d, %Y') }}</span>
+              <span class="badge bg-success-subtle text-success small">{{ rec.growth_condition }}</span>
+            </div>
+            {% if rec.height_cm %}
+            <div class="small text-primary fw-semibold mb-2">Height: {{ rec.height_cm }} cm</div>
+            {% endif %}
+            {% if rec.notes %}
+            <p class="small text-muted mb-0">{{ rec.notes }}</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted small text-center my-3">No growth records logged yet for {{ selected_plant.name }}. Upload your first milestone photo above!</p>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="botanical-card text-center py-5">
+    <div class="empty-state-icon">🌱</div>
+    <h4>No Plants Available</h4>
+    <p class="text-muted">You need to add at least one plant to your collection to track growth.</p>
+    <a href="{{ url_for('plants.add') }}" class="btn btn-botanical">Add a Plant</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if selected_plant %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/growth/{{ selected_plant.id }}/chart-data')
+      .then(res => res.json())
+      .then(data => {
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        if (data.labels.length === 0) {
+          ctx.font = '14px sans-serif';
+          ctx.fillStyle = '#778078';
+          ctx.textAlign = 'center';
+          ctx.fillText('Log height measurements to render growth trajectory chart.', 200, 100);
+          return;
+        }
+
+        new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: data.labels,
+            datasets: [{
+              label: 'Height (cm)',
+              data: data.heights,
+              borderColor: '#174C35',
+              backgroundColor: 'rgba(168, 191, 163, 0.25)',
+              fill: true,
+              tension: 0.3,
+              pointBackgroundColor: '#123D2B',
+              pointRadius: 5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: false,
+                ticks: { stepSize: 2 }
+              }
+            }
+          }
+        });
+      });
+  });
+</script>
+{% endif %}
+{% endblock %}
