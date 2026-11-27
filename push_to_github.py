@@ -2,7 +2,7 @@ import sys
 from dulwich import porcelain
 
 def push_with_token(token):
-    url = f"https://{token}@github.com/NextGen-Thinkers/plantcare-reminderNEW.git"
+    url = f"https://{token}@github.com/Keshavm26/plant-care-reminderweb.git"
     print(f"Pushing to {url[:25]}... with token")
     try:
         porcelain.push('.', url, 'refs/heads/main:refs/heads/main')
