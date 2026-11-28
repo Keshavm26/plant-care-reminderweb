@@ -2,11 +2,15 @@
 
 > *"Your plants, your care, their happy growth."*
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-plant--care--reminderweb.onrender.com-2E7D32?style=for-the-badge&logo=render)](https://plant-care-reminderweb.onrender.com)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-174C35?style=flat&logo=python)](https://python.org)
 [![Flask](https://img.shields.io/badge/Flask-3.x-123D2B?style=flat&logo=flask)](https://flask.palletsprojects.com/)
 [![PWA](https://img.shields.io/badge/PWA-Ready-2E7D32?style=flat)](https://web.dev/progressive-web-apps/)
 [![WebPush](https://img.shields.io/badge/Web%20Push-VAPID-A8BFA3?style=flat)](https://www.w3.org/TR/push-api/)
-[![License](https://img.shields.io/badge/Project-College%20Community-174C35?style=flat)]()
+
+🌿 **Live Web Application URL**: [https://plant-care-reminderweb.onrender.com](https://plant-care-reminderweb.onrender.com)
+🔑 **Demo Credentials**: `demo@plantcare.com` / `password123`
+
 
 PlantCare is a full-stack, production-grade botanical management and reminder web application developed for college community presentations and real-world gardening. It allows gardeners, students, and plant enthusiasts to maintain flourishing indoor and outdoor flora through scheduled watering, nutrient management, interactive care calendars, growth tracking, audio alerts, Google Gemini-powered disease diagnostics, and background Web Push notifications that trigger even when the browser tab is closed.
 
