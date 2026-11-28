@@ -82,4 +82,16 @@ def create_app(config_class=Config):
         except Exception as e:
             app.logger.warning(f"Could not start scheduler in current thread: {e}")
             
+    # Auto-initialize and seed database if newly deployed
+    if not app.config.get('TESTING', False):
+        try:
+            with app.app_context():
+                db.create_all()
+                from app.models import PlantLibrary
+                if not PlantLibrary.query.first():
+                    from seed import seed_database
+                    seed_database()
+        except Exception as e:
+            app.logger.warning(f"Database auto-init notice: {e}")
+            
     return app
