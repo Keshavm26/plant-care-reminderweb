@@ -8,8 +8,6 @@ from app.models import (
     Notification, GrowthRecord, PlantHealthReport
 )
 
-app = create_app()
-
 LIBRARY_SEEDS = [
     {
         'name': 'Tulsi (Holy Basil)',
@@ -133,8 +131,9 @@ LIBRARY_SEEDS = [
     }
 ]
 
-def seed_database():
-    with app.app_context():
+def seed_database(flask_app=None):
+    target_app = flask_app or create_app()
+    with target_app.app_context():
         print("Initializing database tables...")
         db.create_all()
 

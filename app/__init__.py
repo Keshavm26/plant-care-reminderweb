@@ -90,7 +90,7 @@ def create_app(config_class=Config):
                 from app.models import PlantLibrary
                 if not PlantLibrary.query.first():
                     from seed import seed_database
-                    seed_database()
+                    seed_database(app)
         except Exception as e:
             app.logger.warning(f"Database auto-init notice: {e}")
             

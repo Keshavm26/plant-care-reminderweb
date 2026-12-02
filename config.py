@@ -10,10 +10,16 @@ os.makedirs(BASE_DIR / 'instance', exist_ok=True)
 
 class Config:
     SECRET_KEY = os.getenv('SECRET_KEY', 'plantcare-super-secret-botanical-key-2026')
+    # Normalize postgres:// -> postgresql:// for SQLAlchemy 2.x compatibility
+    _raw_db_url = os.getenv('DATABASE_URL', '')
+    if _raw_db_url.startswith('postgres://'):
+        _raw_db_url = _raw_db_url.replace('postgres://', 'postgresql://', 1)
+
     # On Windows SQLite URI with 3 or 4 slashes:
     db_path = (BASE_DIR / 'instance' / 'plantcare.db').as_posix()
-    SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL', f"sqlite:///{db_path}")
+    SQLALCHEMY_DATABASE_URI = _raw_db_url or f"sqlite:///{db_path}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True} if _raw_db_url else {}
     
     # Uploads
     UPLOAD_FOLDER = str(BASE_DIR / 'app' / 'static' / 'uploads')
